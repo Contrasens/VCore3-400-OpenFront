@@ -1,44 +1,32 @@
 # How to switch from using KlipperScreen to Mainsail on the HDMI output of the Raspberry Pi?
 
-## Stop and disable KlipperScreen service
-  ```
-  sudo systemctl stop KlipperScreen
-  sudo systemctl disable KlipperScreen
-  ```
+The touchscreen attached to the Raspberry Pi shows Mainsail in Chromium (kiosk mode) instead of KlipperScreen. The steps are based on [Kiosk Modus auf Touchscreen am Raspberry Pi mit automatischer Anmeldung im Browser](https://smarthomeyourself.de/wiki/raspberrypi/kiosk-modus-auf-touchscreen-am-raspberry-pi-mit-automatischer-anmeldung-im-browser) (German), adapted to this printer.
 
-## Install Chromium and use the page served by Mainsail in kiosk mode
-Read the guidelines (German) available here: [Kiosk Modus auf Touchscreen am Raspberry Pi mit automatischer Anmeldung im Browser](https://smarthomeyourself.de/wiki/raspberrypi/kiosk-modus-auf-touchscreen-am-raspberry-pi-mit-automatischer-anmeldung-im-browser). Basically, you need to do the following (I am just summarizing the steps from the link for future reference in case the content will disappear):
+Tested on RatOS v2.1.0-RC1 (Raspbian 11 Bullseye) on a Raspberry Pi 4, with a 1280×800 HDMI touchscreen (eGalax USB touch, works without extra drivers).
 
-### Raspi Setup 
-Disable Overscan compensation
-  
-  ```
-  sudo raspi-config
-  2 - Display Options -> D2 - Underscan =>> NO (DISABLE overscan compensation)
-  ```
-Enable Auto-login
-  ```
-  sudo raspi-config
-  1 - System Options -> S5 – Boot / Auto Login =>> B2 – Console Autologin
-  ```
+## Stop and disable KlipperScreen
+```
+sudo systemctl disable --now KlipperScreen
+```
 
-### Install Necessary Packets
-Update Raspbian
+## Raspi Setup
+```
+sudo raspi-config
+```
+* *Display Options → Underscan → No*: disables overscan compensation (`/boot/config.txt` then contains `disable_overscan=1`)
+* *System Options → Boot / Auto Login → Console Autologin*
+
+## Install Necessary Packets
 ```
 sudo apt update
-sudo apt upgrade
-```
-Install X11 server and the Chromium browser
-```
-sudo apt-get install --no-install-recommends xserver-xorg x11-xserver-utils xinit openbox xdotool
-sudo apt-get install --no-install-recommends chromium-browser
+sudo apt install --no-install-recommends xserver-xorg x11-xserver-utils xinit openbox chromium-browser
 ```
 
-### Configure Autostart
+## Configure Autostart
 ```
 sudo nano /etc/xdg/openbox/autostart
 ```
-In the file, add the following (when finished, close & save with Ctrl+X):
+Add the following at the end of the file (when finished, close & save with Ctrl+X):
 ```
 xset -dpms            # turn off display power management system
 xset s noblank        # turn off screen blanking
@@ -48,66 +36,56 @@ xset s off            # turn off screen saver
 sed -i 's/"exited_cleanly":false/"exited_cleanly":true/' ~/.config/chromium/'Local State'
 sed -i 's/"exited_cleanly":false/"exited_cleanly":true/; s/"exit_type":"[^"]\+"/"exit_type":"Normal"/' ~/.config/chromium/Default/Preferences
 
-# Run Chromium in kiosk mode
-chromium-browser  --noerrdialogs --check-for-update-interval=31536000 --disable-infobars --kiosk $KIOSK_URL &
+# Run Chromium in kiosk mode, with GPU acceleration forced on
+chromium-browser --ignore-gpu-blocklist --enable-gpu-rasterization --noerrdialogs --check-for-update-interval=31536000 --disable-infobars --kiosk $KIOSK_URL &
 ```
+`--ignore-gpu-blocklist --enable-gpu-rasterization` make Chromium use the GPU on the Pi. Without them the CPU load is several times higher (see CPU load below).
 
-### Set the Home Address to be opened in the Browser
+## Set the Home Address to be opened in the Browser
 ```
 sudo nano /etc/xdg/openbox/environment
 ```
-In the file, add the following (when finished, close & save with Ctrl+X):
+Add the following:
 ```
-  export KIOSK_URL=http://127.0.0.1
+export KIOSK_URL=http://127.0.0.1
 ```
 
-### Start xserver (without showing the cursor)
+## Start xserver (without showing the cursor)
 ```
-sudo nano ~/.bash_profile
+nano ~/.bash_profile
 ```
-In the file, add the following (when finished, close & save with Ctrl+X):
+Add the following:
 ```
 [[ -z $DISPLAY && $XDG_VTNR -eq 1 ]] && startx -- -nocursor
 ```
 
-### Automatically login into the browser after boot
+## Use the full KMS video driver
 ```
-sudo nano /etc/xdg/openbox/autostart
+sudo nano /boot/config.txt
 ```
-Add the following at the end of the file (when finished, close & save with Ctrl+X):
+The `[pi4]` section should look like this (replace `vc4-fkms-v3d` if it is there):
 ```
-sleep 30
-exec /home/pi/start_ha.sh
+[pi4]
+gpu_mem=256
+dtoverlay=vc4-kms-v3d
 ```
-Now, create the start_ha.sh file (a shell script):
-```
-sudo nano /home/pi/start_mainsail.sh
-```
-In the file, add the following (when finished, close & save with Ctrl+X):
-```
-# login to Mainsail (not necessary?)
-sleep 30
-export XAUTHORITY=/home/pi/.Xauthority; export DISPLAY=:0; xdotool type YOUR_MAINSAIL_USERNAME
-sleep 1;
-export XAUTHORITY=/home/pi/.Xauthority; export DISPLAY=:0; xdotool key Tab
-sleep 1;
-export XAUTHORITY=/home/pi/.Xauthority; export DISPLAY=:0; xdotool type YOUR_MAINSAIL_PASSWORD
 
-sleep 1;
-export XAUTHORITY=/home/pi/.Xauthority; export DISPLAY=:0; xdotool key Return
-sleep 5;
-
-# click save login-button
-export XAUTHORITY=/home/pi/.Xauthority; export DISPLAY=:0; xdotool mousemove 1835 1030;
-sleep 1;
-export XAUTHORITY=/home/pi/.Xauthority; export DISPLAY=:0;xdotool click 1;
-sleep 2;
-```
-Change the rights of the newly created file to be executable:
-```
-sudo chmod +x /home/pi/start_ha.sh
-```
 Reboot, and enjoy!
 ```
-sudo reboot now
+sudo reboot
 ```
+
+## CPU load
+Measured on the Pi 4 with the printer idle and Mainsail on the touchscreen, webcam hidden, over about one minute each:
+
+| Setup | Total CPU load |
+|---|---|
+| `vc4-fkms-v3d`, Chromium without GPU flags | 23–56% |
+| `vc4-kms-v3d`, Chromium without GPU flags | 25–40% |
+| `vc4-kms-v3d`, Chromium with GPU flags (this guide) | 3–15% |
+
+* Showing the WebRTC webcam stream on the touchscreen costs about one more full CPU core. Hide the webcam on the dashboard in this browser; Mainsail saves this per browser, so the PC still shows it.
+* Firefox ESR, Epiphany or Surf are no lighter for Mainsail here. On the Pi, only Chromium uses the GPU.
+
+## Not needed: automatic login into Mainsail
+The original guide types a username and password into the browser with `xdotool`, from a script started at the end of the Openbox autostart. Mainsail on RatOS has no login (Moonraker trusts the local network, see `trusted_clients` in `moonraker.conf`), so this step and `xdotool` are not needed.
