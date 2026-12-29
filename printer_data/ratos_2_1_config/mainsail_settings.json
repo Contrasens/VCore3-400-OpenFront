@@ -116,13 +116,11 @@
     "nonExpandPanels": {
       "desktop": [
         "webcam-panel",
-        "miniconsole-panel",
         "macrogroup_900d9140-9b24-4c9e-a022-f75c68f287f2_panel",
         "macrogroup_301c19bd-632e-41d1-a8ea-3b131eccbfa0_panel",
         "machine-settings-panel",
         "miscellaneous-panel",
-        "toolhead-control-panel",
-        "macrogroup_d1759832-7ec7-4434-8ce3-7223f4ee5d9a_panel"
+        "toolhead-control-panel"
       ],
       "mobile": [
         "miniconsole-panel",
