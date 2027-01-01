@@ -119,8 +119,8 @@
         "macrogroup_900d9140-9b24-4c9e-a022-f75c68f287f2_panel",
         "macrogroup_301c19bd-632e-41d1-a8ea-3b131eccbfa0_panel",
         "machine-settings-panel",
-        "miscellaneous-panel",
-        "toolhead-control-panel"
+        "toolhead-control-panel",
+        "status-panel"
       ],
       "mobile": [
         "miniconsole-panel",
@@ -739,11 +739,12 @@
         },
         "heater_generic chamber": {
           "color": "#FFF302",
-          "target": false,
-          "temperature": false
+          "power": true,
+          "target": true,
+          "temperature": true
         },
         "temperature_fan electronics_fan": {
-          "speed": true,
+          "speed": false,
           "target": false,
           "temperature": true
         },
@@ -761,7 +762,7 @@
         },
         "temperature_sensor raspberry_pi": {
           "color": "#FFDE03",
-          "temperature": true
+          "temperature": false
         }
       },
       "hideMcuHostSensors": false,
