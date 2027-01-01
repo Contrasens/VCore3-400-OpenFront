@@ -121,7 +121,7 @@
         "machine-settings-panel",
         "toolhead-control-panel",
         "macrogroup_d1759832-7ec7-4434-8ce3-7223f4ee5d9a_panel",
-        "status-panel"
+        "miniconsole-panel"
       ],
       "mobile": [
         "miniconsole-panel",
